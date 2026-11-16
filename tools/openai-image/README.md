@@ -1,6 +1,7 @@
 # openai-image (`oimg`)
 
-Preview-first OpenAI image generation for the belt: `gpt-image-2` through the Images API
+Preview-first OpenAI image generation for the belt: `gpt-image-2.6-sunburst` at quality `high` by
+default (`--model gpt-image-2`, `--quality low` for the old defaults), through the Images API
 (one-shot generate, edit with references or a mask) and the Responses API `image_generation`
 tool (multi-turn). The agent contract is [CLAUDE.md](CLAUDE.md); the doctrine with source URLs
 is [docs/openai-image-best-practices.md](docs/openai-image-best-practices.md).

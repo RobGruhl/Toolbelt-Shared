@@ -2,7 +2,9 @@
 
 ## Read first
 
-- **What:** paid image generation on the operator's own OpenAI account — `gpt-image-2` through
+- **What:** paid image generation on the operator's own OpenAI account — `gpt-image-2.6-sunburst`
+  by default, at quality `high` (the owner's standing choice, 2026-11-12: "always use 2.6 and
+  highest quality"), through
   the Images API (`generate`, `edit`) and the Responses API `image_generation` tool
   (`responses`, multi-turn). A CLI (`oimg.mjs`) over a client library (`lib/gpt-image.js`)
   other projects may copy.
@@ -37,8 +39,9 @@
 ```bash
 node oimg.mjs models
 node oimg.mjs generate 'a product shot of a brass compass, studio light' --out ./assets            # preview
-node oimg.mjs generate 'a product shot of a brass compass, studio light' --out ./assets --yes      # $0.006
-node oimg.mjs generate '…' --out ./assets --quality high --size 1536x1024 --name compass-hero --yes
+node oimg.mjs generate 'a product shot of a brass compass, studio light' --out ./assets --yes      # ~$0.055
+node oimg.mjs generate '…' --out ./assets --size 1536x1024 --name compass-hero --yes
+node oimg.mjs generate '…' --out ./assets --quality low --yes                                      # a draft
 node oimg.mjs edit 'change only the sky to dusk, keep everything else the same' --image in.png --mask sky-mask.png --out ./assets --yes
 node oimg.mjs responses 'a tabby cat hugging an otter' --out ./assets --yes                       # prints response_id
 node oimg.mjs responses 'now make it photorealistic' --previous resp_… --out ./assets --yes
@@ -60,11 +63,21 @@ constant in `oimg.mjs` and the diff is the review:
 | `MAX_EST_USD` | 2.00 | estimated USD per call; exit 2 above it, naming the constant |
 | `HARD_ASK_USD` | 50 | real spend per rolling 24h (+ allowances) before a paid call stops with exit 3 |
 | `ALLOW_STEP_USD` / `MAX_ALLOW_USD` | 50 / 500 | default and largest single `oimg allow` grant; each expires after 24h |
-| `DEFAULT_QUALITY` | `low` | drafts by default; pass `--quality high` for final assets |
+| `DEFAULT_QUALITY` | `high` | the owner's choice; pass `--quality low` for a cheap draft |
+| `DEFAULT_IMAGE_MODEL` (lib) | `gpt-image-2.6-sunburst` | the owner's choice; `--model gpt-image-2.6-flare` is 2.6's fast model, `--model gpt-image-2` the previous default |
 | `TIMEOUT_MS` (lib) | 180 000 | complex prompts at `high` take up to ~2 minutes |
 
-**Owner's standing preference:** for real deliverables, always `--quality high`. The code
-default stays `low` because a belt default must be the cheap one; the human upgrades it.
+**Owner's standing preference, now the code default:** `gpt-image-2.6-sunburst` at `--quality
+high`. Until 2026-11-12 the defaults were `gpt-image-2` and `low`; the owner changed them. The
+preview still shows the model, quality and cost of every call before it spends.
+
+**gpt-image-2.6 specifics.** Plain `gpt-image-2.6` is not a model id (HTTP 400): the ids are
+`gpt-image-2.6-sunburst` (detailed, follows layout) and `gpt-image-2.6-flare` (fast). Its price
+table rests on one observed render (1536x1024 high: 1,372 tokens out, about $0.043); the other
+cells are guesses on the high side, and its token rates are the launch figures, not yet checked
+against an invoice. Like `gpt-image-2`, it is treated as having no transparent output and no
+`input_fidelity`; neither has been tried on 2.6. `responses` does not choose the tool's image
+model, so that verb is still estimated on `gpt-image-2`'s table.
 
 **Containment.** `--out <dir>` is required and every file lands inside it — the root and the
 home directory are refused, `--name` is `[A-Za-z0-9._-]` only, and an existing file is never

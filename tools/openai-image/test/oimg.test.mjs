@@ -49,6 +49,23 @@ test('estimateCost: gpt-image-2 is calibrated to observed tokens (7,024 / 5,488 
   assert.equal(estimateCost({ model: 'dall-e-2' }).total, null);
 });
 
+test('defaults are the owner\'s: gpt-image-2.6-sunburst at quality high, priced and metered', () => {
+  const p = plan('generate', 'a brass compass', { out: fs.mkdtempSync(path.join(os.tmpdir(), 'oimg-default-')) });
+  assert.equal(p.request.model, 'gpt-image-2.6-sunburst');
+  assert.equal(p.request.quality, 'high');
+  assert.equal(p.est.total, 0.055);
+  // the one observed render: 1536x1024 high, 1,372 tokens out and 288 in
+  const observed = estimateCost({ model: 'gpt-image-2.6-sunburst', size: '1536x1024', quality: 'high' });
+  assert.ok(observed.perImage >= (1372 * 30 + 288 * 5) / 1e6);
+  assert.match(observed.basis, /one observed render/);
+  // and the audit log prices it from tokens, so the 24h hard ask counts it
+  const cost = auditCost('[oimg audit] 2026-11-13T07:00:49.653Z verb=generate model=gpt-image-2.6-sunburst size=1536x1024 quality=high est_usd=unknown file="/x.png" bytes=1 tokens_in=288 tokens_out=1372');
+  assert.equal(cost.tokens, true);
+  assert.ok(Math.abs(cost.usd - 0.0426) < 0.0001);
+  // responses can't choose the tool's image model: it stays priced on the dearest table
+  assert.equal(plan('responses', 'p', { out: fs.mkdtempSync(path.join(os.tmpdir(), 'oimg-default-')) }).est.total, 0.211);
+});
+
 test('request builders: gpt-image-2 drops input_fidelity and refuses transparent; transparent needs png/webp', () => {
   assert.equal(buildEditRequest('p', { model: 'gpt-image-2', inputFidelity: 'high' }).input_fidelity, undefined);
   assert.equal(buildEditRequest('p', { model: 'gpt-image-1.5', inputFidelity: 'high' }).input_fidelity, 'high');
@@ -81,7 +98,7 @@ test('preview renders the plan and the audit line carries the fields', () => {
   const p = plan('generate', 'a cat', { out: 'output', quality: 'high' });
   const text = renderPreview(p, 'none');
   assert.match(text, /PREVIEW, nothing sent/);
-  assert.match(text, /est cost:\s+\$0\.211/);
+  assert.match(text, /est cost:\s+\$0\.055/); // the default model, gpt-image-2.6-sunburst
   assert.match(text, /NONE FOUND/);
   const line = auditLine({ verb: 'generate', model: 'gpt-image-2', size: '1024x1024', quality: 'high', est: 0.04, file: '/tmp/a.png', bytes: 10, usage: { input: 5, output: 400 } });
   assert.match(line, /^\[oimg audit\] \d{4}-.* verb=generate model=gpt-image-2 size=1024x1024 quality=high est_usd=0\.0400 file="\/tmp\/a\.png" bytes=10 tokens_in=5 tokens_out=400$/);

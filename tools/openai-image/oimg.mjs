@@ -42,6 +42,7 @@ import { checkSpend, recordAllowance, spentSince, allowedSince } from './lib/spe
 import {
   DEFAULT_IMAGE_MODEL,
   DEFAULT_RESPONSES_MODEL,
+  IMAGE_MODELS,
   PRICING,
   RATE_LIMITS,
   TOKEN_RATES,
@@ -55,7 +56,7 @@ export const MAX_EST_USD = 2.0;         // estimated spend per call; above it th
 export const HARD_ASK_USD = 50;         // rolling 24h real spend above which the operator must acknowledge more (oimg allow)
 export const ALLOW_STEP_USD = 50;       // default size of one allowance
 export const MAX_ALLOW_USD = 500;       // largest single allowance; more is several deliberate asks
-export const DEFAULT_QUALITY = 'low';   // drafts by default; --quality high for final assets
+export const DEFAULT_QUALITY = 'high';  // the owner's choice (2026-11-12): highest quality unless --quality says otherwise
 export const DEFAULT_SIZE = '1024x1024';
 export const DEFAULT_FORMAT = 'png';
 
@@ -73,7 +74,7 @@ export const VERBS = {
   responses: { tier: 'write-gated', gate: 'flag' },
 };
 
-const USAGE = `oimg ${VERSION} — OpenAI image generation (gpt-image-2), preview-first
+const USAGE = `oimg ${VERSION} — OpenAI image generation (${DEFAULT_IMAGE_MODEL}), preview-first
 
   node oimg.mjs models                                        models, prices, rate limits; no network
   node oimg.mjs spend                                         real spend, last 24h, from audit-log tokens; no network
@@ -219,7 +220,7 @@ function models() {
   const lines = [`models (Images API; default ${DEFAULT_IMAGE_MODEL}) — USD per image, low / medium / high at 1024x1024 (1536x1024)`];
   for (const [m, t] of Object.entries(PRICING)) {
     const f = (q) => `$${t[q]['1024x1024'].toFixed(3)} ($${t[q]['1536x1024'].toFixed(3)})`;
-    lines.push(`  ${m.padEnd(18)} ${f('low')}  ${f('medium')}  ${f('high')}   per 1M tokens: img in $${TOKEN_RATES[m].imageIn}, img out $${TOKEN_RATES[m].imageOut}`);
+    lines.push(`  ${m.padEnd(22)} ${f('low')}  ${f('medium')}  ${f('high')}   per 1M tokens: img in $${TOKEN_RATES[m].imageIn}, img out $${TOKEN_RATES[m].imageOut}`);
   }
   lines.push(`  dall-e-3, dall-e-2     legacy; no price table here`);
   lines.push(`responses (Responses API image_generation tool; default ${DEFAULT_RESPONSES_MODEL}): image cost as above plus the mainline model's tokens`);
@@ -269,7 +270,8 @@ export function plan(verb, prompt, flags) {
     o.previousResponseId = flags.previous;
     delete o.n; // the tool renders one image per call
     request = buildResponsesRequest(prompt, o);
-    est = estimateCost({ model: DEFAULT_IMAGE_MODEL, size: o.size, quality: o.quality, n: 1 });
+    // The image_generation tool picks its own image model, so this is priced as gpt-image-2, the dearest table.
+    est = estimateCost({ model: IMAGE_MODELS.GPT_IMAGE_2, size: o.size, quality: o.quality, n: 1 });
     est.basis += `; plus ${o.model} text tokens, not estimated`;
     o.n = 1;
   } else {

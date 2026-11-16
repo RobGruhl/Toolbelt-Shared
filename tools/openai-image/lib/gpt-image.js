@@ -24,6 +24,7 @@ import {
   INPUT_FIDELITY_MODELS,
   TRANSPARENT_MODELS,
   PRICING,
+  PRICE_BASIS,
   SIZE_CONSTRAINTS,
 } from './constants.js';
 
@@ -85,8 +86,8 @@ export function parseSize(size) {
 }
 
 /**
- * Estimated USD per image. Preset sizes use the per-image table (gpt-image-2's is calibrated from
- * observed token usage; the others are official figures); any other size
+ * Estimated USD per image. Preset sizes use the per-image table (PRICE_BASIS says what each
+ * model's rests on: observed token usage, or official figures); any other size
  * scales the 1024x1024 figure by pixel count (token-billed, so a proportional estimate).
  * quality auto is priced as high — the honest upper bound. Returns {perImage, basis}.
  */
@@ -100,7 +101,7 @@ export function estimateCost({ model = DEFAULT_IMAGE_MODEL, size = '1024x1024', 
   const key = `${w}x${h}`;
   if (auto || row[key] != null) {
     const perImage = row[auto ? '1024x1024' : key];
-    const src = model === 'gpt-image-2' ? 'per-image price calibrated from observed token usage' : 'official per-image price';
+    const src = PRICE_BASIS[model] ?? 'official per-image price';
     return { perImage, total: perImage * n, basis: `${src}${quality === 'auto' ? ' (auto priced as high)' : ''}${auto ? ' (auto priced as 1024x1024)' : ''}` };
   }
   const perImage = row['1024x1024'] * (w * h) / (1024 * 1024);
